@@ -1,0 +1,49 @@
+# The action, tested on itself: a committed fixture server gives the runner a
+# real MCP handshake to weigh, deterministically, with no network beyond npm.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  self-test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Point a config at the fixture server
+        shell: bash
+        run: |
+          node -e 'const p=process.execPath.replace(/\\/g,"/");require("fs").writeFileSync(".mcp.json",JSON.stringify({mcpServers:{fixture:{command:p,args:["fixtures/light-server.js"]}}}))'
+
+      - name: Within budget passes
+        id: pass
+        uses: ./
+        with:
+          budget: 100000
+          config: .mcp.json
+
+      - name: The measured total is a real number
+        shell: bash
+        env:
+          TOTAL: ${{ steps.pass.outputs.total }}
+        run: |
+          [ -n "$TOTAL" ] && [ "$TOTAL" -gt 0 ] && [ "$TOTAL" -lt 100000 ]
+
+      - name: Over budget fails with exit 3
+        id: fail
+        continue-on-error: true
+        uses: ./
+        with:
+          budget: 10
+          config: .mcp.json
+
+      - name: The failure actually happened
+        shell: bash
+        run: |
+          [ "${{ steps.fail.outcome }}" = "failure" ]
