@@ -70,6 +70,10 @@ Exit behavior: over budget fails the job (exit 3). Servers that fail to start al
 - [**mcp-wtf**](https://github.com/Beeeeen/mcp-wtf) — my MCP server won't connect; why?
 - [**mcp-probe**](https://github.com/Beeeeen/mcp-probe) — will my MCP server break its users? (conformance, in CI)
 
+## Newsletter
+
+**[Agent Receipts](https://receipts.yangjiawei.com)** — weekly, first-hand numbers from building and shipping tools like this one: what I measured, what broke, and what I got wrong. [Subscribe](https://receipts.yangjiawei.com/subscribe).
+
 ## License
 
 MIT
