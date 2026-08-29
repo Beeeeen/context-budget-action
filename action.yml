@@ -1,7 +1,5 @@
 name: 'Context Budget'
-description: >-
-  Fail the build when your MCP servers and agent instruction files cost more
-  context-window tokens per request than you budget. Powered by context-xray.
+description: 'Fail the build when your MCP servers cost more context-window tokens per request than you budget.'
 author: 'Ben Yang'
 branding:
   icon: 'activity'
