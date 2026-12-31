@@ -14,7 +14,7 @@ inputs:
     required: false
     default: ''
   baseline:
-    description: 'Path to a saved context-xray JSON report to diff against. When set, the log and job summary show what changed instead of the full report. The budget is still enforced.'
+    description: 'Path to a saved JSON report to diff against. When set, the log and job summary show what changed instead of the full report. The budget is still enforced.'
     required: false
     default: ''
   precise:
@@ -22,7 +22,7 @@ inputs:
     required: false
     default: 'false'
   version:
-    description: 'context-xray version to run.'
+    description: 'mcp-wtf version to run (0.4.0 or later).'
     required: false
     default: 'latest'
 
@@ -47,15 +47,23 @@ runs:
         IN_VERSION: ${{ inputs.version }}
       run: |
         set -u
+        # Numbers this low were versions of context-xray, which this used to run.
+        # Its reports contained credentials, so an old pin gets the current tool.
+        case "$IN_VERSION" in
+          0.[0-3]|0.[0-3].*)
+            echo "::warning::version $IN_VERSION is too old; running the latest mcp-wtf instead."
+            IN_VERSION=latest ;;
+        esac
         # One invocation does it all: weigh, save the report (the next
         # baseline), diff against the previous one, and enforce the budget.
         ARGS=(--budget "$IN_BUDGET" --save context-xray-report.json)
-        [ -n "$IN_CONFIG" ] && ARGS+=(--config "$IN_CONFIG")
+        # The workspace is what this measures, so its own servers are started.
+        if [ -n "$IN_CONFIG" ]; then ARGS+=(--config "$IN_CONFIG"); else ARGS+=(--project); fi
         [ "$IN_PRECISE" = "true" ] && ARGS+=(--precise)
         [ -n "$IN_BASELINE" ] && [ -f "$IN_BASELINE" ] && ARGS+=(--diff "$IN_BASELINE")
 
         set +e
-        npx -y "context-xray@$IN_VERSION" "${ARGS[@]}" | tee xray-output.txt
+        npx -y "mcp-wtf@$IN_VERSION" cost "${ARGS[@]}" | tee xray-output.txt
         CODE=${PIPESTATUS[0]}
         set -e
 

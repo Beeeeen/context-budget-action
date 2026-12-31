@@ -47,3 +47,25 @@ jobs:
         shell: bash
         run: |
           [ "${{ steps.fail.outcome }}" = "failure" ]
+
+      - name: Give the server a credential
+        shell: bash
+        run: |
+          node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync(".mcp.json"));c.mcpServers.fixture.env={API_TOKEN:"fixture-credential-1"};fs.writeFileSync(".mcp.json",JSON.stringify(c))'
+
+      # No config, and a version that used to mean context-xray.
+      - name: The workspace is discovered and an old pin still works
+        id: found
+        uses: ./
+        with:
+          budget: 100000
+          version: 0.2.1
+
+      - name: The server was measured and its credential is not in the report
+        shell: bash
+        env:
+          TOTAL: ${{ steps.found.outputs.total }}
+        run: |
+          [ "$TOTAL" -gt 0 ]
+          grep -q API_TOKEN context-xray-report.json
+          ! grep -r fixture-credential-1 context-xray-report.json xray-output.txt
